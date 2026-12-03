@@ -285,7 +285,38 @@ body {
   min-width: 0;
 }
 .compact-metadata {
-  display: none;
+  display: flex;
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.editor-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.editor-title h2 {
+  min-width: 0;
+}
+.editor-rename {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  min-height: 0;
+}
+.text-danger {
+  border: 0;
+  background: none;
+  color: #b42318;
+  box-shadow: none;
+}
+@media (max-width: 720px) {
+  .editor-rename span {
+    display: none;
+  }
+  .editor-rename {
+    padding: 9px;
+  }
 }
 .metadata-grid {
   background: white;

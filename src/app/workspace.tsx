@@ -24,9 +24,7 @@ import {
   WifiOff,
   Pencil,
   CalendarDays,
-  SlidersHorizontal,
   Info,
-  Ellipsis,
 } from "lucide-react";
 import {
   dateLabel,
@@ -257,6 +255,14 @@ export function Workspace() {
     setMergeError("");
     setPreview(false);
     setNotice("");
+  }
+  function openDetails() {
+    setDetails({
+      title: draft.title,
+      date: draft.date,
+      location: draft.location,
+    });
+    setDetailsError("");
   }
   async function saveDetails() {
     if (!details || busy || locked || conflict) return;
@@ -1626,9 +1632,22 @@ export function Workspace() {
                 </div>
                 <div className="editor-top">
                   <div>
-                    <h2>
-                      {preview ? "Utskrift" : draft.title || "Ny varetelling"}
-                    </h2>
+                    <div className="editor-title">
+                      <h2>
+                        {preview ? "Utskrift" : draft.title || "Ny varetelling"}
+                      </h2>
+                      {!preview && !locked && (
+                        <button
+                          className="button secondary editor-rename"
+                          disabled={busy || conflict}
+                          onClick={openDetails}
+                          aria-label="Endre navn, dato og plassering"
+                        >
+                          <Pencil size={16} />
+                          <span>Rediger</span>
+                        </button>
+                      )}
+                    </div>
                     {preview && (
                       <p className="preview-subtitle">
                         {draft.title || "Varetelling"} · {lineCount} varer ·{" "}
@@ -1693,30 +1712,6 @@ export function Workspace() {
                     >
                       <Pencil size={18} /> Rediger
                     </button>
-                  )}
-                  {!trashed && !foreign && (
-                    <details className="sheet-menu">
-                      <summary className="button secondary">
-                        <Ellipsis size={18} />
-                        <span>Flere valg</span>
-                      </summary>
-                      <div>
-                        {" "}
-                        <button
-                          className="button secondary delete-sheet"
-                          title="Flytt til papirkurven"
-                          aria-label="Slett lapp"
-                          onClick={() => action("delete")}
-                          disabled={busy || trashed}
-                        >
-                          <Trash2 size={18} /> Flytt til papirkurv
-                        </button>
-                        <p>
-                          Lappen kan gjenopprettes fra papirkurven frem til
-                          slettefristen.
-                        </p>
-                      </div>
-                    </details>
                   )}
                 </div>
                 {error && (
@@ -1820,87 +1815,6 @@ export function Workspace() {
                       {dateLabel(draft.date)} ·{" "}
                       {draft.location || "Ingen plassering"}
                     </span>
-                    {!locked && (
-                      <button
-                        className="button secondary"
-                        disabled={busy || conflict}
-                        onClick={() => {
-                          setDetails({
-                            title: draft.title,
-                            date: draft.date,
-                            location: draft.location,
-                          });
-                          setDetailsError("");
-                        }}
-                      >
-                        <SlidersHorizontal size={17} />
-                        Detaljer
-                      </button>
-                    )}
-                  </div>
-                )}
-                {!preview && !locked && (
-                  <div className="metadata-grid">
-                    <label>
-                      Navn på lappen
-                      <input
-                        disabled={locked}
-                        maxLength={100}
-                        placeholder={
-                          draft.kind
-                            ? "F.eks. Skruer 1"
-                            : "F.eks. Skruer · reol 4"
-                        }
-                        value={draft.title}
-                        onChange={(e) => {
-                          setDraft({ ...draft, title: e.target.value });
-                          setError("");
-                        }}
-                      />
-                    </label>
-                    <label>
-                      Telledato
-                      <input
-                        aria-label="Telledato"
-                        type="date"
-                        disabled={locked}
-                        value={draft.date}
-                        onChange={(e) => {
-                          setDraft({ ...draft, date: e.target.value });
-                          setError("");
-                        }}
-                      />
-                    </label>
-                    <label>
-                      <span className="field-label">
-                        Plassering <em>Valgfritt</em>
-                      </span>
-                      <input
-                        disabled={locked}
-                        maxLength={120}
-                        placeholder="F.eks. Gang 12"
-                        value={draft.location}
-                        onChange={(e) => {
-                          setDraft({ ...draft, location: e.target.value });
-                          setError("");
-                        }}
-                      />
-                    </label>
-                    <div className="metadata-save">
-                      <button
-                        className={`button ${dirty ? "primary" : "secondary"}`}
-                        disabled={!dirty || busy || conflict}
-                        onClick={() => void persist(bodyRef.current)}
-                      >
-                        {dirty ? (
-                          "Lagre"
-                        ) : (
-                          <>
-                            <Check size={17} /> Lagret
-                          </>
-                        )}
-                      </button>
-                    </div>
                   </div>
                 )}
                 <div className="editor-tabs" aria-label="Visning av lappen">
@@ -2624,6 +2538,20 @@ export function Workspace() {
                 >
                   Avbryt
                 </button>
+                {!foreign && (
+                  <button
+                    type="button"
+                    className="button text-danger"
+                    disabled={busy}
+                    onClick={() => {
+                      setDetails(null);
+                      void action("delete");
+                    }}
+                  >
+                    <Trash2 size={17} />
+                    Flytt til papirkurv
+                  </button>
+                )}
               </div>
             </form>
           </section>
