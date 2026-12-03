@@ -1,5 +1,9 @@
 import { validEan } from "./model";
 export const OBS_ORIGIN = "https://www.obsbygg.no";
+// Obs BYGG drops leading zeros, so 0088381673709 is ObsBygg-88381673709 there. Same GTIN, same check digit.
+export const obsCode = (ean: string) => ean.replace(/^0+(?=\d)/, "");
+const sameGtin = (a: unknown, b: string) =>
+  typeof a === "string" && /^\d{6,14}$/.test(a) && obsCode(a) === obsCode(b);
 export type Product = {
   ean: string;
   name: string;
@@ -54,15 +58,12 @@ function imageUrl(value: unknown): string | undefined {
 }
 function exactIdentity(node: JsonObject, ean: string) {
   const known: string[] = [];
-  for (const key of ["gtin", "gtin8", "gtin13"])
-    if (typeof node[key] === "string" && validEan(node[key] as string))
+  for (const key of ["gtin", "gtin8", "gtin12", "gtin13", "gtin14"])
+    if (typeof node[key] === "string" && /^\d{6,14}$/.test(node[key] as string))
       known.push(node[key] as string);
-  if (
-    typeof node.sku === "string" &&
-    /^ObsBygg-(?:\d{8}|\d{13})$/.test(node.sku)
-  )
+  if (typeof node.sku === "string" && /^ObsBygg-\d{6,14}$/.test(node.sku))
     known.push(node.sku.slice(8));
-  return known.length > 0 && known.every((value) => value === ean);
+  return known.length > 0 && known.every((value) => sameGtin(value, ean));
 }
 function productName(node: JsonObject, parent?: JsonObject) {
   const base =
@@ -136,7 +137,11 @@ const sameSize = (a: string, b: string) =>
   b.toLocaleLowerCase("nb").replace(/[\s×]/g, (c) => (c === "×" ? "x" : ""));
 function selectedProduct(html: string, ean: string) {
   const state = currentPage(html);
-  if (!state || state.ean !== ean || state.variationCode !== `ObsBygg-${ean}`)
+  if (
+    !state ||
+    !sameGtin(state.ean, ean) ||
+    state.variationCode !== `ObsBygg-${obsCode(ean)}`
+  )
     return;
   const articles = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].flatMap(
     (row) => {
@@ -146,7 +151,11 @@ function selectedProduct(html: string, ean: string) {
       return cells[0] === "Artikkelnummer" ? [cells[1]] : [];
     },
   );
-  if (!articles.length || articles.some((article) => article !== ean)) return;
+  if (
+    !articles.length ||
+    articles.some((article) => !sameGtin(article, ean))
+  )
+    return;
   const sizes = [...html.matchAll(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi)]
     .map((m) => textContent(m[1]))
     .filter((t) => /^Valgt størrelse\s*:/i.test(t))
@@ -154,7 +163,7 @@ function selectedProduct(html: string, ean: string) {
   const variants = Array.isArray(state.sizeVariations)
     ? state.sizeVariations.filter(object)
     : [];
-  const selected = variants.filter((v) => v.code === `ObsBygg-${ean}`);
+  const selected = variants.filter((v) => v.code === `ObsBygg-${obsCode(ean)}`);
   if (
     variants.some(
       (v) => typeof v.displayName === "string" && v.displayName.trim(),
@@ -201,7 +210,7 @@ export function productsFromHtml(
         url = obsUrl(value.url) || obsUrl(pageUrl);
       if (name && url) {
         const source = new URL(url);
-        source.searchParams.set("v", `ObsBygg-${ean}`);
+        source.searchParams.set("v", `ObsBygg-${obsCode(ean)}`);
         const image = imageUrl(value.image) || imageUrl(parent?.image);
         matches.push({
           ean,
@@ -276,7 +285,7 @@ export async function lookupFromObs(
   try {
     // Public autocomplete used by Obs BYGG's own search UI; not an official, contracted product API.
     const search = new URL("/sok/autocomplete", OBS_ORIGIN);
-    search.searchParams.set("q", ean);
+    search.searchParams.set("q", obsCode(ean));
     search.searchParams.set("count", "4");
     search.searchParams.set("track", "false");
     const payload: unknown = await (
@@ -286,7 +295,7 @@ export async function lookupFromObs(
       throw new ProductSourceError("upstream");
     const candidates = payload.products.filter(object);
     const exact = candidates.filter(
-      (p) => p.variationCode === `ObsBygg-${ean}`,
+      (p) => p.variationCode === `ObsBygg-${obsCode(ean)}`,
     );
     const urls = [
       ...new Set(
@@ -295,7 +304,7 @@ export async function lookupFromObs(
           .filter((url): url is string => !!url)
           .map((url) => {
             const variantUrl = new URL(url);
-            variantUrl.searchParams.set("v", `ObsBygg-${ean}`);
+            variantUrl.searchParams.set("v", `ObsBygg-${obsCode(ean)}`);
             return variantUrl.href;
           }),
       ),

@@ -269,3 +269,33 @@ test("products without a size selector still require the landed article and acti
     0,
   );
 });
+
+test("an EAN with leading zeros finds the product Obs BYGG lists without them", async () => {
+  const padded = "0088381673709",
+    shop = "88381673709";
+  const pageHtml =
+    `<script type="application/ld+json">${JSON.stringify(
+      group([{ ...variant(shop), size: undefined }]),
+    )}</script>` + selectedPage(shop);
+  const calls: string[] = [];
+  const fetcher: ProductFetcher = async (url) => {
+    calls.push(url);
+    return url.includes("/sok/autocomplete")
+      ? Response.json(
+          new URL(url).searchParams.get("q") === shop
+            ? { products: [{ variationCode: `ObsBygg-${shop}`, url: page }] }
+            : { products: [] },
+        )
+      : new Response(pageHtml);
+  };
+  const result = await lookupFromObs(padded, fetcher);
+  assert.equal(result.status, "found");
+  assert.equal(new URL(calls[0]).searchParams.get("q"), shop);
+  assert.equal(new URL(calls[1]).searchParams.get("v"), `ObsBygg-${shop}`);
+  if (result.status === "found") assert.equal(result.product.ean, padded);
+  // A different number that only shares the trailing digits is still rejected.
+  assert.equal(
+    productsFromHtml(pageHtml, "0188381673706", page).length,
+    0,
+  );
+});
