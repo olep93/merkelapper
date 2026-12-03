@@ -2040,7 +2040,7 @@ export function Workspace() {
                                     <span>ANTALL</span>
                                     <span>SKANN VARE</span>
                                   </div>
-                                  <div className="paper-rows">
+                                  <div className="paper-rows paper-rows-fixed">
                                     {p.lines.map((r) => {
                                       const l = draft.lines.find(
                                         (l) => l.id === r.id,
@@ -2050,7 +2050,9 @@ export function Workspace() {
                                           className="paper-row"
                                           key={r.id}
                                           style={{
-                                            flex: r.height,
+                                            // The exact height the PDF gives the row, so the text the
+                                            // layout measured always fits between the lines.
+                                            flex: `0 0 ${cqw(r.height)}`,
                                             gridTemplateColumns: `${p.nameWidth}fr ${p.quantityWidth}fr ${p.barcodeWidth}fr`,
                                           }}
                                         >

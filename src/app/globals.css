@@ -868,6 +868,16 @@ input:disabled {
   border-bottom: 1px solid #bbb;
   min-height: 0;
   align-items: stretch;
+  /* Nothing in a row may ever cross the line to the next item. */
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+/* Rows on an ordinary sheet have fixed heights, so the sheet grows instead of squeezing them. */
+.paper-rows.paper-rows-fixed {
+  flex: 0 0 auto;
+}
+.paper:has(.paper-rows-fixed) {
+  min-height: auto !important;
 }
 .paper-product {
   padding: 8px;
@@ -1607,6 +1617,8 @@ input:disabled {
 }
 .paper-quantity {
   font-family: Arial, sans-serif;
+  line-height: 1;
+  min-height: 0;
 }
 .paper-heading strong {
   font-size: 3.57cqw;
@@ -1797,8 +1809,10 @@ input:disabled {
   padding: 0;
 }
 
+/* The PDF measures text by glyph height, while the browser adds line spacing above and below.
+   Dropping the vertical padding here keeps the preview within the same row height as the PDF. */
 .paper-product {
-  padding: 0.76cqw;
+  padding: 0 0.76cqw;
 }
 .paper-product-text {
   gap: 0.64cqw;
@@ -1809,6 +1823,7 @@ input:disabled {
 .paper-product-text > span {
   font-weight: 400;
   color: #0b3d91;
+  line-height: 1;
 }
 
 /* Lines are measured by the PDF layout; never break them again in the browser. */

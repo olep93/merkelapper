@@ -204,3 +204,40 @@ test("one to three products preserve whole words and a large unbroken EAN", asyn
       }
     }
 });
+
+test("every printed row holds its name, EAN, quantity and photo within its own lines", async () => {
+  const { font, bold } = await fonts();
+  const words = ["Makita", "DUC101Z", "enhånds", "kjedesag", "u/batteri", "og", "lader", "383", "X", "90", "220", "MM", "Ryobi", "løvblåser", "18V", "m/batteri", "Stavern", "pergola", "pulldown", "vegg"];
+  let seed = 7;
+  const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+  for (let count = 1; count <= 30; count++) {
+    const lines = Array.from({ length: count }, (_, i) => ({
+      id: crypto.randomUUID(),
+      ean: i % 3 ? "0088381673709" : "7025180735989",
+      name: Array.from({ length: 2 + Math.floor(random() * 14) }, () => words[Math.floor(random() * words.length)]).join(" "),
+      quantity: Math.floor(random() * 3000),
+      ...(random() > 0.4
+        ? {
+            product: {
+              ean: "7025180735989",
+              name: "x",
+              source: "Obs BYGG" as const,
+              sourceUrl: "https://www.obsbygg.no/a",
+              imageUrl: "https://www.obsbygg.no/globalassets/productimages/a.jpg",
+              fetchedAt: "2026-12-03T10:00:00.000Z",
+            },
+          }
+        : {}),
+    }));
+    for (const page of planPages(lines, font, bold)) {
+      const used = page.rows.reduce((n, r) => n + r.height, 0);
+      assert.ok(used <= ROW_SPACE + 0.01, `${count} varer: siden er for full`);
+      for (const r of page.rows) {
+        const block = r.textHeight + (r.stacked ? r.imageSize + r.imageGap : 0);
+        assert.ok(block + 12 <= r.height + 0.01, `${count} varer: tekst går utenfor raden`);
+        assert.ok(r.quantitySize * 1.15 + 12 <= r.height + 0.01, `${count} varer: antall går utenfor raden`);
+        assert.ok(r.imageSize + 12 <= r.height + 0.01, `${count} varer: bilde går utenfor raden`);
+      }
+    }
+  }
+});
